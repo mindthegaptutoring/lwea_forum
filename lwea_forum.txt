@@ -1,0 +1,630 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Founding Member Discussions</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Lexend Deca', sans-serif;
+      background: #f2f2f2;
+      color: #131D2D;
+      padding: 16px;
+      font-size: 14px;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .forum-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 2px solid #1B9AAA;
+    }
+
+    .forum-header h1 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #131D2D;
+    }
+
+    .live-indicator {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: #1B9AAA;
+      font-weight: 600;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      background: #1B9AAA;
+      border-radius: 50%;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.25; }
+    }
+
+    /* ── Error banner ── */
+    .error-banner {
+      background: #fee6e9;
+      border: 1px solid #F8596A;
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-size: 13px;
+      color: #b0242f;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    /* ── New post form ── */
+    .new-post-form {
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid #1B9AAA;
+      padding: 14px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(27,154,170,0.06);
+    }
+
+    textarea {
+      width: 100%;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: 'Lexend Deca', sans-serif;
+      font-size: 14px;
+      resize: vertical;
+      min-height: 78px;
+      color: #131D2D;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      background: #fdfdfd;
+    }
+
+    textarea:focus {
+      border-color: #1B9AAA;
+      box-shadow: 0 0 0 3px rgba(27,154,170,0.12);
+    }
+
+    .form-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .poster-label {
+      font-size: 12px;
+      color: #777;
+    }
+
+    .poster-label strong { color: #131D2D; }
+
+    /* ── Buttons ── */
+    .btn-primary {
+      background: #1B9AAA;
+      color: #fff;
+      border: none;
+      border-radius: 100px;
+      padding: 8px 20px;
+      font-family: 'Lexend Deca', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:hover    { background: #158a99; }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-coral {
+      background: #F8596A;
+      color: #fff;
+      border: none;
+      border-radius: 100px;
+      padding: 7px 16px;
+      font-family: 'Lexend Deca', sans-serif;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-coral:hover    { background: #e0404f; }
+    .btn-coral:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: none;
+      border: none;
+      color: #1B9AAA;
+      font-family: 'Lexend Deca', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+      transition: color 0.15s;
+    }
+
+    .btn-ghost:hover { color: #0f737f; }
+
+    /* ── Post card ── */
+    .post-card {
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid #e0e0e0;
+      padding: 15px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .post-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    /* ── Avatars ── */
+    .avatar, .avatar-initials {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .avatar {
+      object-fit: cover;
+    }
+
+    .avatar-initials {
+      background: #1B9AAA;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .avatar-sm, .avatar-initials-sm {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .avatar-sm { object-fit: cover; }
+
+    .avatar-initials-sm {
+      background: #205081;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    /* ── Post content ── */
+    .poster-info .name {
+      font-weight: 600;
+      font-size: 13px;
+      color: #131D2D;
+    }
+
+    .poster-info .time {
+      font-size: 11px;
+      color: #999;
+    }
+
+    .post-content {
+      font-size: 14px;
+      line-height: 1.65;
+      color: #2a2a2a;
+      margin-bottom: 11px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .post-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .reply-count {
+      font-size: 11px;
+      color: #aaa;
+    }
+
+    /* ── Replies ── */
+    .replies-section {
+      margin-top: 13px;
+      padding-top: 13px;
+      border-top: 1px solid #f0f0f0;
+    }
+
+    .reply-card {
+      display: flex;
+      gap: 9px;
+      margin-bottom: 11px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .reply-body {
+      flex: 1;
+      background: #f6f8f9;
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+
+    .reply-body .name  { font-weight: 600; font-size: 12px; color: #131D2D; }
+    .reply-body .time  { font-size: 10px;  color: #aaa; }
+    .reply-body .content {
+      font-size: 13px;
+      line-height: 1.55;
+      color: #3a3a3a;
+      margin-top: 4px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* ── Reply form ── */
+    .reply-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: flex-start;
+    }
+
+    .reply-form textarea {
+      font-size: 13px;
+      min-height: 56px;
+    }
+
+    /* ── States ── */
+    .loading-state, .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: #aaa;
+      font-size: 13px;
+    }
+
+    .empty-state p { line-height: 1.6; }
+  </style>
+</head>
+<body>
+
+  <div class="forum-header">
+    <h1>Founding Member Discussions</h1>
+    <span class="live-indicator">
+      <span class="live-dot"></span> Live
+    </span>
+  </div>
+
+  <div id="error-banner" class="error-banner"></div>
+
+  <div class="new-post-form">
+    <textarea id="new-post-input" placeholder="Share a question, a win, or something on your mind..."></textarea>
+    <div class="form-footer">
+      <span class="poster-label">Posting as <strong id="display-name">—</strong></span>
+      <button class="btn-primary" id="btn-submit-post">Post</button>
+    </div>
+  </div>
+
+  <div id="posts-container">
+    <div class="loading-state">Loading discussions...</div>
+  </div>
+
+  <script>
+    // ─── CONFIG — replace these two values ────────────────────────────────────────
+    const SUPABASE_URL  = 'https://vuvbcpwjukogdiggcucg.supabase.co';        // e.g. https://xxxx.supabase.co
+    const SUPABASE_ANON = 'sb_publishable_mkPeJ45dXFSX6KBN_98eGQ_q8eUreMv';   // Project Settings → API → anon public
+    const BD_BASE       = 'https://learn.everyavenue.com';
+    // ─────────────────────────────────────────────────────────────────────────────
+
+    const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+    // Read member identity from URL params — BD shortcodes populate these
+    const params     = new URLSearchParams(window.location.search);
+    const memberId   = params.get('id')    || 'guest-' + Math.random().toString(36).slice(2, 7);
+    const memberName = params.get('name')  || 'Founding Member';
+    const photoFile  = params.get('photo') || '';
+    const photoUrl   = photoFile ? BD_BASE + '/pictures/profile/' + photoFile : '';
+
+    document.getElementById('display-name').textContent = memberName;
+
+    // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+    function getInitials(name) {
+      return (name || '?').split(' ').map(n => n[0] || '').join('').slice(0, 2).toUpperCase();
+    }
+
+    function timeAgo(iso) {
+      const sec = Math.floor((Date.now() - new Date(iso)) / 1000);
+      if (sec < 60)    return 'just now';
+      if (sec < 3600)  return Math.floor(sec / 60) + 'm ago';
+      if (sec < 86400) return Math.floor(sec / 3600) + 'h ago';
+      return Math.floor(sec / 86400) + 'd ago';
+    }
+
+    function makeAvatar(name, photo, small) {
+      if (photo) {
+        const img = document.createElement('img');
+        img.className = small ? 'avatar-sm' : 'avatar';
+        img.src = photo;
+        img.alt = name;
+        img.onerror = () => img.replaceWith(makeInitials(name, small));
+        return img;
+      }
+      return makeInitials(name, small);
+    }
+
+    function makeInitials(name, small) {
+      const el = document.createElement('div');
+      el.className = small ? 'avatar-initials-sm' : 'avatar-initials';
+      el.textContent = getInitials(name);
+      return el;
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error-banner');
+      el.textContent = msg;
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 4000);
+    }
+
+    // ─── Render a reply ──────────────────────────────────────────────────────────
+
+    function renderReply(reply) {
+      const wrap = document.createElement('div');
+      wrap.className = 'reply-card';
+      wrap.dataset.replyId = reply.id;
+      wrap.appendChild(makeAvatar(reply.member_name, reply.member_photo || '', true));
+      const body = document.createElement('div');
+      body.className = 'reply-body';
+      body.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">' +
+          '<span class="name">' + reply.member_name + '</span>' +
+          '<span class="time">' + timeAgo(reply.created_at) + '</span>' +
+        '</div>' +
+        '<div class="content">' + reply.content + '</div>';
+      wrap.appendChild(body);
+      return wrap;
+    }
+
+    // ─── Load replies for a post ─────────────────────────────────────────────────
+
+    async function loadReplies(postId, container) {
+      const { data, error } = await client
+        .from('replies')
+        .select('*')
+        .eq('post_id', postId)
+        .order('created_at', { ascending: true });
+
+      if (error) return;
+
+      // Clear existing reply cards (keep the reply form)
+      container.querySelectorAll('.reply-card').forEach(el => el.remove());
+
+      const replyForm = container.querySelector('.reply-form');
+      data.forEach(r => container.insertBefore(renderReply(r), replyForm));
+
+      // Update reply count badge on the post card
+      const postCard = container.closest('.post-card');
+      if (postCard) {
+        const badge = postCard.querySelector('.reply-count');
+        if (badge) badge.textContent = data.length > 0 ? data.length + (data.length === 1 ? ' reply' : ' replies') : '';
+      }
+    }
+
+    // ─── Render a post ───────────────────────────────────────────────────────────
+
+    function renderPost(post, prepend) {
+      const card = document.createElement('div');
+      card.className = 'post-card';
+      card.dataset.postId = post.id;
+
+      // Meta row
+      const meta = document.createElement('div');
+      meta.className = 'post-meta';
+      meta.appendChild(makeAvatar(post.member_name, post.member_photo || '', false));
+      const info = document.createElement('div');
+      info.className = 'poster-info';
+      info.innerHTML =
+        '<div class="name">' + post.member_name + '</div>' +
+        '<div class="time">' + timeAgo(post.created_at) + '</div>';
+      meta.appendChild(info);
+      card.appendChild(meta);
+
+      // Content
+      const content = document.createElement('div');
+      content.className = 'post-content';
+      content.textContent = post.content;
+      card.appendChild(content);
+
+      // Actions
+      const actions = document.createElement('div');
+      actions.className = 'post-actions';
+
+      const replyBtn = document.createElement('button');
+      replyBtn.className = 'btn-ghost';
+      replyBtn.textContent = 'Reply';
+      actions.appendChild(replyBtn);
+
+      const replyCount = document.createElement('span');
+      replyCount.className = 'reply-count';
+      actions.appendChild(replyCount);
+
+      card.appendChild(actions);
+
+      // Replies section
+      const repliesSection = document.createElement('div');
+      repliesSection.className = 'replies-section';
+      repliesSection.style.display = 'none';
+
+      // Reply form inside
+      const replyForm = document.createElement('div');
+      replyForm.className = 'reply-form';
+      const replyInput = document.createElement('textarea');
+      replyInput.placeholder = 'Write a reply...';
+      const replySubmit = document.createElement('button');
+      replySubmit.className = 'btn-coral';
+      replySubmit.textContent = 'Reply';
+      replyForm.appendChild(replyInput);
+      replyForm.appendChild(replySubmit);
+      repliesSection.appendChild(replyForm);
+      card.appendChild(repliesSection);
+
+      // Toggle
+      let repliesLoaded = false;
+      replyBtn.addEventListener('click', async () => {
+        const open = repliesSection.style.display !== 'none';
+        repliesSection.style.display = open ? 'none' : 'block';
+        replyBtn.textContent = open ? 'Reply' : 'Hide replies';
+        if (!open && !repliesLoaded) {
+          await loadReplies(post.id, repliesSection);
+          repliesLoaded = true;
+        }
+      });
+
+      // Submit reply
+      replySubmit.addEventListener('click', async () => {
+        const text = replyInput.value.trim();
+        if (!text) return;
+        replySubmit.disabled = true;
+        const { error } = await client.from('replies').insert({
+          post_id:      post.id,
+          member_id:    memberId,
+          member_name:  memberName,
+          member_photo: photoUrl,
+          content:      text
+        });
+        if (error) {
+          showError('Could not post reply. Please try again.');
+        } else {
+          replyInput.value = '';
+          await loadReplies(post.id, repliesSection);
+          repliesLoaded = true;
+        }
+        replySubmit.disabled = false;
+      });
+
+      // Insert into DOM
+      const container = document.getElementById('posts-container');
+      const empty = container.querySelector('.empty-state, .loading-state');
+      if (empty) empty.remove();
+
+      if (prepend) container.prepend(card);
+      else         container.appendChild(card);
+    }
+
+    // ─── Load all posts ──────────────────────────────────────────────────────────
+
+    async function loadPosts() {
+      const { data, error } = await client
+        .from('posts')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(60);
+
+      const container = document.getElementById('posts-container');
+      container.innerHTML = '';
+
+      if (error) {
+        container.innerHTML = '<div class="empty-state"><p>Could not load posts. Please refresh.</p></div>';
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        container.innerHTML = '<div class="empty-state"><p>No discussions yet.<br>Start the conversation above.</p></div>';
+        return;
+      }
+
+      data.forEach(post => renderPost(post, false));
+    }
+
+    // ─── Real-time subscriptions ─────────────────────────────────────────────────
+
+    // New posts from other members
+    client.channel('realtime-posts')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'posts' }, payload => {
+        if (payload.new.member_id !== memberId) {
+          renderPost(payload.new, true);
+        }
+      })
+      .subscribe();
+
+    // New replies — refresh the affected post's reply list if it's open
+    client.channel('realtime-replies')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'replies' }, payload => {
+        if (payload.new.member_id === memberId) return; // already handled locally
+        const postCard = document.querySelector('[data-post-id="' + payload.new.post_id + '"]');
+        if (postCard) {
+          const section = postCard.querySelector('.replies-section');
+          if (section && section.style.display !== 'none') {
+            loadReplies(payload.new.post_id, section);
+          }
+        }
+      })
+      .subscribe();
+
+    // ─── Submit new post ─────────────────────────────────────────────────────────
+
+    document.getElementById('btn-submit-post').addEventListener('click', async () => {
+      const input   = document.getElementById('new-post-input');
+      const text    = input.value.trim();
+      if (!text) return;
+
+      const btn = document.getElementById('btn-submit-post');
+      btn.disabled = true;
+
+      const { data, error } = await client
+        .from('posts')
+        .insert({
+          member_id:    memberId,
+          member_name:  memberName,
+          member_photo: photoUrl,
+          content:      text
+        })
+        .select()
+        .single();
+
+      if (error) {
+        showError('Could not post. Please try again.');
+      } else {
+        input.value = '';
+        renderPost(data, true);
+      }
+
+      btn.disabled = false;
+    });
+
+    // ─── Init ────────────────────────────────────────────────────────────────────
+    loadPosts();
+  </script>
+</body>
+</html>
